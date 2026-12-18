@@ -541,7 +541,7 @@ title(){
   <div class="card dark"><p>당신은 미래 인재 육성기관의 신입 인재양성 컨설턴트입니다.<br>한 학생의 2학년을 맡아, 문제의 원인을 찾고 1년을 설계하세요.</p><p class="small">약 15분 · 혼자 플레이 · 정답은 없습니다</p></div>
   <button class="btn primary" onclick="go('profile')" autofocus>새로 시작</button>
   ${STUDENT?"":`<button class="btn ghost" onclick="openTeacher()">선생님 모드</button>`}
-  <p class="small">이 게임의 기관·인물·수치는 모두 가상입니다. 입력한 내용은 이 기기에만 저장되고 어디로도 보내지지 않습니다.</p>`);
+  <p class="small">이 게임의 기관·인물·수치는 모두 가상입니다. ${API?"플레이 진행과 결과는 학년·반·이름과 함께 선생님께 전송돼요.":"입력한 내용은 이 기기에만 저장되고 어디로도 보내지지 않습니다."}</p>`);
 },
 profile(){
   const p=S.profile||{grade:"",cls:"",name:""};
@@ -552,7 +552,7 @@ profile(){
   <div class="card"><b>나의 모습 (인재양성 컨설턴트)</b><div class="pick">${[["me","신입 컨설턴트 (남)"],["jaein","신입 컨설턴트 (여)"]].map(([k,t])=>`<button class="pickbtn" aria-pressed="${(p.avatar||"me")===k}" onclick="S.profile=Object.assign(S.profile||{},{avatar:'${k}'});go('profile')"><span class="pf">${face(k,true)}</span>${t}</button>`).join("")}</div>
   <b>내가 맡을 학생</b><div class="pick">${[["doha","윤&#xB3C4;하 (남)","doha_calm"],["jiwon","김지원 (여)","jiwon_calm"]].map(([k,t,f])=>`<button class="pickbtn" aria-pressed="${(S.student||"doha")===k}" onclick="S.student='${k}';go('profile')"><span class="pf">${face(f,true)}</span>${t}</button>`).join("")}</div>
   <p class="small">두 학생의 이야기와 데이터는 같아요. 마음에 드는 쪽을 고르세요.</p></div>
-  <p class="small">${API?"결과 리포트에 표시되고, 게임을 마치면 학년·반·이름과 결과가 선생님께 전송돼요. 교실 화면에는 이름이 나오지 않아요.":"결과 리포트에 표시돼요. 지금은 이 기기에만 저장되고 어디로도 보내지지 않아요."}</p>
+  <p class="small">${API?"결과 리포트에 표시되고, 진행 상황과 결과가 학년·반·이름과 함께 선생님께 전송돼요. 교실 화면에는 이름이 나오지 않아요.":"결과 리포트에 표시돼요. 지금은 이 기기에만 저장되고 어디로도 보내지지 않아요."}</p>
   <button id="pgo" class="btn primary" ${p.grade&&p.cls&&p.name?"":"disabled"} onclick="go('mirror',{mirror:[]})">등록하고 시작</button>`);
 },
 mirror(){
@@ -601,13 +601,14 @@ opening2(){
 first(){
   const o=[["맞아. 네 강점에 집중하자.","A"],["아니. 국어·영어부터 끌어올리자.","B"],["한 달만 네 방식대로 해 보고, 결과를 같이 보자.","C"]];
   render(`${band("room")}<div class="scene"><div class="portrait">${face("doha_proud")}</div><div class="speech"><div class="who">윤도하</div><div class="line">그 시간에 수학 한 문제 더 푸는 게 낫지 않아요?</div></div></div>
-  <div class="hint"><b>컨설턴트 힌트</b> 적성검사에서 당신은 "${MIRROR_TEXT[S.mirror[0]]||""}"를 골랐어요. ${S.mirror[0]==="strength"?"도하도 지금 같은 생각이에요.":"도하는 지금 반대로 생각하고 있어요."} 첫 대답은 도하의 <b>신뢰</b>(내 조언을 따를 마음)를 바꿔요.</div>
+  <div class="hint"><b>컨설턴트 힌트</b> 적성검사에서 당신은 "${MIRROR_TEXT[S.mirror[0]]||""}"를 골랐어요. ${S.mirror[0]==="strength"?"도하도 지금 같은 생각이에요.":"도하는 지금 반대로 생각하고 있어요."} 첫 대답은 도하의 <b>신뢰</b>(내 조언을 따를 마음)를 바꿔요. 신뢰는 "내 말이 맞는가"가 아니라 "도하가 지금 받아들일 수 있는가"로 정해져요.</div>
   <p class="task">첫 대답을 고르세요</p>${o.map((x,k)=>`<button class="btn" data-key="${k+1}" onclick="pickFirst('${x[1]}')"><span class="k">${k+1}</span>${x[0]}</button>`).join("")}`);
 },
 first_r(){
   const r={A:["doha_proud","역시 선생님은 말이 통하네요!","신뢰 +15"],B:["doha_upset","…네. 알겠어요.","신뢰 −15"],C:["doha_calm","좋아요. 데이터로 보여 드릴게요.","신뢰 +5 · 증거 1장 더 볼 수 있음"]}[S.first];
   render(`${band("room")}<div class="scene"><div class="portrait">${face(r[0])}</div><div class="speech"><div class="who">윤도하</div><div class="line">${r[1]}</div><p class="small">${r[2]}</p>
   <button class="btn primary" onclick="go('caseIntro')" autofocus>다음</button></div></div>
+  <div class="hint"><b>왜 이렇게 됐을까?</b> ${{A:"도하가 원래 믿던 생각과 같아서 마음이 열렸어요. 다만 성적이 흔들린 원인은 아직 그대로일 수도 있어요.",B:"방향은 옳을 수도 있어요. 하지만 도하는 지금 '잘하는 과목에 집중해야 한다'고 굳게 믿고 있어서, 생각을 바로 뒤집는 말에는 마음을 닫았어요. 맞는 말도 상대가 받아들일 준비가 안 되면 신뢰가 떨어져요. 괜찮아요. 사건 조사에서 증거를 모아 설득하면 다시 올릴 수 있어요.",C:"도하의 생각을 존중하면서 '데이터로 같이 확인하자'고 했기 때문에 신뢰도 오르고, 증거도 1장 더 볼 수 있어요."}[S.first]}</div>
   <div class="card dark small"><b>신뢰란?</b> 도하가 당신의 조언을 받아들이는 정도예요 (지금 ${S.trust}). 60 이상이면 당신의 진단을 바로 따르고, 낮으면 설득이 필요해요. 1년 동안의 지속가능성 점수에도 들어가요.</div>`);
 },
 caseIntro(){

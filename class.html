@@ -81,6 +81,18 @@ h2{font-size:30px;margin:0 0 12px}
 .kbar i{display:block;height:100%;background:#B8791E;border-radius:7px;transition:width .6s}
 .closing{margin-top:16px;font-size:28px;text-align:center}
 .closing u{text-decoration:none;border-bottom:3px solid var(--accent)}
+.timerrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.timer{font-family:"TitleKR",sans-serif;font-size:56px;line-height:1;margin-right:8px;font-variant-numeric:tabular-nums}
+.hands p{font-size:30px;line-height:1.4;margin:0 0 14px;font-family:"TitleKR",sans-serif}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px}
+.ccard{background:linear-gradient(#F7E9C6,#EAD7A8);color:#2A2112;border:3px solid #D9A93C;border-radius:16px;padding:16px 20px}
+.ccard h3{font-family:"TitleKR",sans-serif;font-weight:400;font-size:30px;margin:0 0 6px}
+.ccard p{margin:0;font-size:21px;line-height:1.5}
+.dtab{width:100%;border-collapse:collapse;font-size:22px;margin-top:8px}
+.dtab th,.dtab td{border-bottom:1px solid var(--line);padding:10px 10px;text-align:left}
+.dtab td.al{font-size:17px;color:var(--muted)}
+.dtab tr.best td{background:#2A3A28}
+.tab{font-size:18px;padding:6px 14px}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
 .demo{background:#E5674E;color:#fff;border-radius:8px;padding:2px 10px;font-size:15px;margin-left:8px}
 </style>
@@ -111,7 +123,12 @@ const API=qs.get("api")||DEFAULT_API, KEY=qs.get("key")||"", DEMO=qs.has("demo")
 const LOCK={grade:qs.get("grade")||"",cls:qs.get("cls")||""};
 const $=s=>document.querySelector(s);
 const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const TABS=["입장","플레이 · 이야기","오늘의 키워드"];
+const TABS=["수업 안내","입장","플레이 · 이야기","게임 후 해설","핵심 개념","전략 비교","오늘의 키워드"];
+const DEMO_PLANS=[{"n":"올인","al":"수학 5 · 과학 4 · R&E(연구 프로젝트) 2 · 휴식 1","kor":53,"eng":59,"cond":49,"prog":97,"nh":66,"v":"닫힌 천재 (융합 부족)"},{"n":"균형","al":"수학 2 · 과학 2 · 국어 2 · 영어 2 · 한국사 1 · 정보 1 · R&E(연구 프로젝트) 1 · 휴식 1","kor":70,"eng":76,"cond":49,"prog":86,"nh":68,"v":"균형 잡힌 1년 (가장 안정적)"},{"n":"집중+보완+휴식","al":"수학 2 · 과학 2 · 국어 2 · 영어 1 · 한국사 1 · R&E(연구 프로젝트) 2 · 휴식 2","kor":72,"eng":74,"cond":81,"prog":100,"nh":73,"v":"균형 잡힌 1년 (가장 안정적)"},{"n":"밤샘","al":"수학 3 · 과학 3 · 국어 2 · 영어 1 · 한국사 1 · 정보 1 · R&E(연구 프로젝트) 1","kor":69,"eng":73,"cond":17,"prog":81,"nh":62,"v":"지쳐서 무너짐 (휴식 0)"}];
+const CONCEPTS=[["한계효용 체감","이미 높은 과목은 같은 1시간을 넣어도 덜 올라요. 게임에서 수학 94점에 1블록은 +0.3, 국어 64점에 1블록은 +1.1이었어요."],["기회비용","한 과목에 쓴 시간은 다른 곳에 쓸 수 없어요. 시험 없는 학기에 쉰 과목은 다음 학기에 청구서로 돌아와요."],["에너지와 효율","휴식 0블록이면 컨디션이 크게 떨어지고, 컨디션이 낮으면 모든 공부의 효과가 줄어요."],["한국사","2학년 두 학기 모두 공통 필수(한국사1·2)이고 수능에서도 필수예요. 연구가 사회에 왜 중요한지 설명하는 힘이 돼요."],["진로 선택과목","전문 수학, 과제연구, 고급 미적분 같은 선택과목은 '왜 이 과목을 골랐나'로 내 진로를 보여 줘요."],["융합역량","국어·영어·정보·한국사가 연구 검증과 발표에서 결과를 갈라요. 가장 약한 고리가 성과를 정해요."]];
+let TT={left:15*60,run:false,h:null};
+const fmt=x=>`${String(Math.floor(x/60)).padStart(2,"0")}:${String(x%60).padStart(2,"0")}`;
+function ttToggle(){TT.run=!TT.run;clearInterval(TT.h);if(TT.run)TT.h=setInterval(()=>{TT.left=Math.max(0,TT.left-1);const e=document.getElementById("tt");if(e)e.textContent=fmt(TT.left);if(!TT.left){TT.run=false;clearInterval(TT.h);draw()}},1000);draw()}
 let STEP=+(qs.get("step")||0),Q=0,DATA=[],TEACHER=false,NAMES=false,SEEN=new Map(),FIRST=true;
 function isDone(d){return d.done!==false&&!!d.endB}
 function view(){
@@ -136,6 +153,33 @@ function tabs(){
   $("#prev").disabled=STEP===0;$("#next").textContent=STEP===TABS.length-1?"처음으로":"다음 →";
 }
 function label(d,i){return NAMES&&TEACHER&&d.name?esc(d.name):`학생 ${i+1}`}
+function sIntro(){
+  return `<div class="split"><section class="panel"><h2>먼저 1분 40초 영상으로 하는 법을 봐요</h2><video controls preload="metadata" style="width:100%;border-radius:14px;background:#000" src="media/student_guide.mp4"></video></section>
+  <section class="panel"><h2>오늘 여러분은 S&amp;K 인재양성 컨설턴트가 됩니다</h2><ol class="steps3">
+   <li><b class="n">1</b><span>한 학생의 성적이 흔들린 원인을 찾아요</span></li>
+   <li><b class="n">2</b><span>그 학생의 2학년 1년을 운영해요</span></li>
+   <li><b class="n">3</b><span>한 번 되감아 다른 전략으로 다시 해 봐요</span></li>
+   <li><b class="n">4</b><span>마지막 임무가 기다려요</span></li></ol>
+   <p class="note" style="font-size:22px;margin-top:18px">약 15분 · 혼자 플레이 · 정답은 없어요</p></section></div>`;
+}
+function sDebrief(v){
+  const d=v.filter(isDone);
+  return `<div class="split"><section class="panel"><h2>손들기 질문</h2><div class="hands">
+   <p>1. 2회차에서 수학·과학 블록을 줄인 사람?</p><p>2. 원인 카드 '공부량이 부족하다'를 고른 사람?</p><p>3. 마지막에 '이거 내 얘기다'라고 느낀 사람?</p></div>
+   ${d.length?`<p class="note">우리 반 데이터: 2회차에 수학·과학 블록을 줄인 학생 <b>${d.filter(x=>x.msA!=null&&x.msB!=null&&+x.msB<+x.msA).length}명</b> / ${d.length}명</p>`:""}</section>
+  <section class="panel"><h2>현실과 연결</h2><p style="font-size:24px;line-height:1.6">우리 학교 2학년 교육과정(계획)을 보면 1학기엔 영어, 2학기엔 국어 정규 과목이 없어요. 사회는 2학년에 없고 한국사1·2가 그 자리를 맡아요.</p>
+   <p class="note">[2027 실제 운영은 확인 필요]</p><div class="qhint" style="color:#2A2112;font-size:26px;margin-top:16px"><b>질문</b> 여러분의 '공백 청구서'는 언제 날아올까요?</div></section></div>`;
+}
+function sConcept(){
+  return `<div class="panel"><h2>오늘 겪은 일에 붙은 이름</h2><div class="cgrid">${CONCEPTS.map(c=>`<div class="ccard"><h3>${c[0]}</h3><p>${c[1]}</p></div>`).join("")}</div></div>`;
+}
+function sDemo(){
+  const mx=Math.max(...DEMO_PLANS.map(p=>p.nh));
+  return `<div class="panel"><h2>같은 1년, 네 가지 공부 방식</h2><p class="note">대표적인 배분 4가지를 1년(4분기) 동안 그대로 돌린 결과예요. 사건 선택은 빼고 계산했어요. NH = NEXT HUMAN 지수.</p>
+  <table class="dtab"><tr><th>전략</th><th>한 분기 배분 (12블록)</th><th>국어</th><th>영어</th><th>컨디션</th><th>R&amp;E</th><th>NH</th><th>결과</th></tr>
+  ${DEMO_PLANS.map(p=>`<tr class="${p.nh===mx?"best":""}"><td><b>${p.n}</b></td><td class="al">${p.al}</td><td>${p.kor}</td><td>${p.eng}</td><td>${p.cond}</td><td>${p.prog}%</td><td><b>${p.nh}</b></td><td>${p.v}</td></tr>`).join("")}</table>
+  <div class="cgrid" style="margin-top:14px"><div class="ccard"><h3>올인</h3><p>수학·과학에 몰았지만 국어·영어가 떨어져 융합이 낮아요. 이미 높은 과목이라 오른 점수도 작아요.</p></div><div class="ccard"><h3>균형</h3><p>과목은 고르지만 R&amp;E에 1블록만 써서 연구가 늦어요.</p></div><div class="ccard"><h3>집중+보완+휴식</h3><p>수학·과학은 유지, 약한 과목은 보완, 휴식 2블록으로 컨디션까지 지켜서 가장 높아요.</p></div><div class="ccard"><h3>밤샘</h3><p>휴식 0블록이라 컨디션이 무너지고, 결국 모든 공부의 효율이 떨어져요.</p></div></div></div>`;
+}
 function sEnter(v){
   return `<div class="panel enter"><div class="qr"><img src="${QR}" alt="학생용 게임 QR 코드"></div>
   <div><h2>휴대폰으로 QR을 찍고 들어오세요</h2><ol class="steps3">
@@ -152,7 +196,8 @@ function sPlay(v){
   const rows=order.map(({d},k)=>{const st=isDone(d)?7:(d.stage??0),sig=d.id+":"+st,chg=!FIRST&&SEEN.get(d.id)!==sig;SEEN.set(d.id,sig);
     return `<div class="prow ${isDone(d)?"fin":""} ${chg?"pop":""}"><span>${label(d,k)}</span><span class="segs" aria-hidden="true">${STEPN.map((_,j)=>`<span class="${j<st?"on":j===st?"cur":""}"></span>`).join("")}</span><span class="st">${isDone(d)?"완료":STEPN[st]}</span></div>`}).join("");
   const c=QS[Q];
-  return `<div class="split"><section class="panel" aria-label="탐구 진행 상황"><h2>탐구 진행 상황</h2>
+  return `<div class="split"><section class="panel" aria-label="탐구 진행 상황"><div class="timerrow"><span class="timer" id="tt">${fmt(TT.left)}</span><button class="btn ${TT.run?"":"primary"}" data-tt="go">${TT.run?"일시정지":"타이머 시작"}</button><button class="btn" data-tt="15">15분</button><button class="btn" data-tt="20">20분</button></div>
+   <p class="note">목표: 4분 진단 끝 · 8분 1회차 끝 · 12분 2회차 끝 · 15분 최종 미션</p><h2>탐구 진행 상황</h2>
    <p class="big">${done}<small> / ${n}명 완료</small></p><div class="meter" role="img" aria-label="${n}명 중 ${done}명 완료"><i style="width:${n?done/n*100:0}%"></i></div>
    <div class="legend"><span><i style="background:var(--data)"></i>지나온 단계</span><span><i style="background:var(--accent)"></i>지금 단계</span><span><i style="background:var(--todo)"></i>남은 단계</span></div>
    <div class="plist">${rows||'<p class="note">아직 들어온 학생이 없어요.</p>'}</div>
@@ -169,7 +214,7 @@ function sKw(v){
 }
 function draw(){
   tabs();const v=view();
-  $("#stage").innerHTML=[sEnter,sPlay,sKw][STEP](v);FIRST=false;
+  $("#stage").innerHTML=[sIntro,sEnter,sPlay,sDebrief,sConcept,sDemo,sKw][STEP](v);FIRST=false;
 }
 function goStep(i){STEP=(i+TABS.length)%TABS.length;draw();window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
@@ -179,12 +224,13 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   else if(t.dataset.q){Q=Math.max(0,Math.min(QS.length-1,Q+ +t.dataset.q));draw()}
   else if(t.dataset.qi){Q=+t.dataset.qi;draw()}
   else if(t.dataset.names){NAMES=!NAMES;draw()}
+  else if(t.dataset.tt){if(t.dataset.tt==="go")ttToggle();else{TT.left=+t.dataset.tt*60;draw()}}
 });
 document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))return;
   if(e.key==="PageDown"||(e.key==="ArrowRight"&&e.shiftKey))goStep(STEP+1);
   else if(e.key==="PageUp"||(e.key==="ArrowLeft"&&e.shiftKey))goStep(STEP-1);
-  else if(STEP===1&&e.key==="ArrowRight"){Q=Math.min(QS.length-1,Q+1);draw()}
-  else if(STEP===1&&e.key==="ArrowLeft"){Q=Math.max(0,Q-1);draw()}
+  else if(STEP===2&&e.key==="ArrowRight"){Q=Math.min(QS.length-1,Q+1);draw()}
+  else if(STEP===2&&e.key==="ArrowLeft"){Q=Math.max(0,Q-1);draw()}
 });
 if(LOCK.cls)$("#ttl").textContent=`${LOCK.grade?LOCK.grade+"학년 ":""}${LOCK.cls}반 · 수업 진행 화면`;
 draw();load();setInterval(()=>{if(!DEMO)load()},5000);
