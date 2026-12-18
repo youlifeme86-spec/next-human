@@ -180,11 +180,15 @@ const API=(new URLSearchParams(location.search).get("api"))||SERVER_URL;
 
 /* ===================== 데이터 ===================== */
 const STUDENT=/[?&]mode=student/.test(location.search)||location.hash==='#student';
-/* 반별 사용 기간: "학년-반": "마지막 사용 날짜(한국 시간, 그날 밤 12시까지)" */
+/* 들어올 수 있는 반과 사용 기간: "학년-반": "마지막 사용 날짜(한국 시간, 그날 밤 12시까지)"
+   여기에 없는 반은 들어올 수 없어요. 새 반을 수업하면 한 줄 추가하세요. 예) "1-2":"2027-03-31" */
 const CLASS_UNTIL = {"1-1":"2026-12-25"};
-function classClosed(p){p=p||{};const d=CLASS_UNTIL[`${+p.grade}-${+p.cls}`];return !!d&&Date.now()>=new Date(d+"T00:00:00+09:00").getTime()+864e5}
-function showClosed(){const p=S.profile||{},d=CLASS_UNTIL[`${+p.grade}-${+p.cls}`].split("-");
-  $("#app").innerHTML=`<div class="fade"><h1>사용 기간이 끝났어요</h1><p>${+p.grade}학년 ${+p.cls}반은 ${+d[1]}월 ${+d[2]}일까지 플레이할 수 있었어요.<br>함께해 줘서 고마워요!</p></div>`}
+function classKey(p){return `${+p.grade}-${+p.cls}`}
+function classClosed(p){p=p||{};if(!p.grade||!p.cls)return false;const d=CLASS_UNTIL[classKey(p)];return !d||Date.now()>=new Date(d+"T00:00:00+09:00").getTime()+864e5}
+function showClosed(){const p=S.profile||{},d=CLASS_UNTIL[classKey(p)];
+  const msg=d?`<h1>사용 기간이 끝났어요</h1><p>${+p.grade}학년 ${+p.cls}반은 ${+d.split("-")[1]}월 ${+d.split("-")[2]}일까지 플레이할 수 있었어요.<br>함께해 줘서 고마워요!</p>`
+    :`<h1>등록되지 않은 반이에요</h1><p>${+p.grade}학년 ${+p.cls}반은 이 게임에 등록되어 있지 않아요.<br>학년과 반을 다시 확인하거나 선생님께 물어보세요.</p><button class="btn primary" onclick="S.profile.cls='';go('profile')">학년·반 다시 입력</button>`;
+  $("#app").innerHTML=`<div class="fade">${msg}</div>`}
 const SUBJ = ["math","sci","kor","eng","his","info"];
 const CATS = ["math","sci","kor","eng","his","info","rne","rest"];
 const NAME = {math:"수학",sci:"과학",kor:"국어",eng:"영어",his:"한국사",info:"정보",rne:"R&E(연구 프로젝트)",rest:"휴식",depth:"연구 깊이"};
@@ -528,7 +532,7 @@ function render(html,opts={}){
 const KEEP_SCROLL=["report","alloc","profile","insight","elect","fm1","fm2","fm3","causes","verdict","reverdict","evidence"];
 let HIST=[];
 const NOBACK=["bridge","event","result","deja","loopEnd","rewindIntro","compare","endingB","twist","report","first_r","title"];
-function go(scene,extra){if(classClosed(Object.assign({},S.profile,extra&&extra.profile)))return showClosed();const prev=S.scene;Object.assign(S,extra||{});S.scene=scene;
+function go(scene,extra){if(scene!=="title"&&scene!=="profile"&&classClosed(Object.assign({},S.profile,extra&&extra.profile)))return showClosed();const prev=S.scene;Object.assign(S,extra||{});S.scene=scene;
   if(scene!==prev||!HIST.length){const snap=JSON.stringify(S);if(!HIST.length||HIST[HIST.length-1].sc!==scene)HIST.push({sc:scene,snap});if(HIST.length>40)HIST.shift()}
   beep();SCENES[scene]();trackStep()}
 function canBack(){return HIST.length>1&&!NOBACK.includes(S.scene)}
