@@ -506,7 +506,7 @@ function topbar(){
   <button data-act="reduce" aria-pressed="${st.reduce}">움직임 줄이기</button>
   <button data-act="tv" aria-pressed="${st.tv}">큰 글씨</button>
   <button data-act="full">전체 화면</button>
-  <button data-act="restart">처음부터</button></div></div>`;
+  ${canBack()?`<button data-act="back">← 한 칸 뒤로</button>`:""}<button data-act="restart">처음부터</button></div></div>`;
 }
 function render(html,opts={}){
   document.body.classList.toggle("tv",S.settings.tv);
@@ -521,7 +521,13 @@ function render(html,opts={}){
   window.scrollTo(0,0);
 }
 const KEEP_SCROLL=["report","alloc","profile","insight","elect","fm1","fm2","fm3","causes","verdict","reverdict","evidence"];
-function go(scene,extra){Object.assign(S,extra||{});S.scene=scene;beep();SCENES[scene]();trackStep()}
+let HIST=[];
+const NOBACK=["bridge","event","result","deja","loopEnd","rewindIntro","compare","endingB","twist","report","first_r","title"];
+function go(scene,extra){const prev=S.scene;Object.assign(S,extra||{});S.scene=scene;
+  if(scene!==prev||!HIST.length){const snap=JSON.stringify(S);if(!HIST.length||HIST[HIST.length-1].sc!==scene)HIST.push({sc:scene,snap});if(HIST.length>40)HIST.shift()}
+  beep();SCENES[scene]();trackStep()}
+function canBack(){return HIST.length>1&&!NOBACK.includes(S.scene)}
+function goBack(){if(!canBack())return;HIST.pop();const e=HIST[HIST.length-1];const keep={settings:S.settings,profile:S.profile,uid:S.uid,trail:S.trail,lastStep:S.lastStep};S=Object.assign(JSON.parse(e.snap),keep);SCENES[S.scene]();save()}
 function trackStep(){
   if(!API||!S.profile||!S.profile.name||!S.profile.cls||S.scene==="title"||S.scene==="profile")return;
   const k=stepOf(S.scene);if(S.lastStep===k)return;
@@ -736,7 +742,7 @@ bridge(){
 event(){
   const q=QUARTERS[S.q],E=EVENTS[q.id];
   let pre="";
-  if(q.id==="fall"){const idle=S.log[S.loop].slice(0,2).every(l=>!l.al.eng);pre=`<div class="kb k-warn"><span class="kl">지난 공부가 돌아왔어요</span><br><b>영어Ⅰ 첫 시험 결과: ${Math.round(S.st.eng)}점</b>${idle?`<p class="dn">공백 청구서: 봄·여름 동안 영어를 쉬었습니다. 시험 없는 학기에 쉰 값이 지금 돌아왔어요.</p>`:""}</div>`}
+  if(q.id==="fall"){const idle=S.log[S.loop].slice(0,2).every(l=>!l.al.eng);pre=`<div class="kb k-warn"><span class="kl">지난 공부가 돌아왔어요</span><br><b>영어Ⅰ 첫 시험 결과: ${Math.round(S.st.eng)}점</b>${idle?`<p class="dn">나중에 하기로 한 과목의 대가: 봄·여름 동안 영어를 쉬었습니다. 시험 없는 학기에 미뤄 둔 값이 지금 돌아왔어요.</p>`:""}</div>`}
   if(q.id==="winter"&&S.aiHit){pre=`<div class="kb k-warn"><span class="kl">지난 공부가 돌아왔어요</span><p class="dn">발표 자료 점검 중, 여름에 ATLAS가 정리한 데이터에서 단위 오류가 발견됐어요. (연구 깊이 −10)</p></div>`}
   render(`${band(E.who==="atlas"?"lab":"room")}${reCard()}${pre}<div class="scene"><div class="portrait">${face(E.who==="atlas"?"atlas_happy":E.who)}</div><div class="speech"><div class="who">${WHO[E.who]}</div><div class="line">${E.line}</div>${E.sub?`<p class="small">${E.who==="atlas"&&atlasLv(S.st)===0?"(도하는 아무 이상도 눈치채지 못했다)":E.sub}</p>`:""}</div></div>
   ${E.who==="atlas"?`<div class="kb k-atlas"><span class="kl">ATLAS 읽는 법</span><br><b>ATLAS의 말 읽는 법</b> ATLAS가 주는 건 '정리된 결론'이에요. 결론이 맞는지 확인하는 건 사람의 몫이에요. 지금 도하는 Lv${atlasLv(S.st)+1} ${ATLAS_LV[atlasLv(S.st)][0]}: ${ATLAS_LV[atlasLv(S.st)][1]}</div>`:""}
@@ -993,8 +999,8 @@ function submitBox(){
   const st=S.submitState;
   return `<div id="submitbox" class="kb ${st==="fail"?"k-warn":"k-study"}"><span class="kl">선생님께 보내기</span><p>${st==="ok"?"결과가 선생님께 전송됐어요. 교실 화면에 내 키워드 카드가 올라가요.":st==="fail"?"전송에 실패했어요. 인터넷 연결을 확인하고 다시 보내 주세요.":"결과를 보내는 중이에요…"}</p>${st==="fail"||st==="ok"?`<button class="btn" onclick="submitResult(true)">${st==="ok"?"한 번 더 보내기":"다시 보내기"}</button>`:""}</div>`;
 }
-function replay(){const keep={mirror:S.mirror,settings:S.settings,profile:S.profile,student:S.student};S=fresh();Object.assign(S,keep);go("opening")}
-function hardReset(){if(!confirm("처음부터 다시 시작할까요? 저장된 진행이 지워집니다."))return;localStorage.removeItem(KEY);S=fresh();go("title")}
+function replay(){HIST=[];const keep={mirror:S.mirror,settings:S.settings,profile:S.profile,student:S.student};S=fresh();Object.assign(S,keep);go("opening")}
+function hardReset(){if(!confirm("처음부터 다시 시작할까요? 저장된 진행이 지워집니다."))return;localStorage.removeItem(KEY);S=fresh();HIST=[];go("title")}
 
 /* ===================== 선생님 모드 ===================== */
 let TT={left:20*60,run:false,h:null};
@@ -1004,10 +1010,10 @@ function drawTeacher(tab){
   let body="";
   if(tab==="intro")body=`<h1>오늘 여러분은 S&amp;K 인재양성 컨설턴트가 됩니다</h1><div class="card dark"><p>1. 한 학생의 성적이 흔들린 원인을 찾습니다.</p><p>2. 그 학생의 2학년 1년을 운영합니다.</p><p>3. 한 번 되감아 다른 전략으로 다시 해 봅니다.</p><p>4. 마지막 임무가 기다립니다.</p></div><p>약 15분 · 혼자 플레이 · 정답은 없습니다 · 로그인 없음</p>`;
   if(tab==="timer")body=`<div class="timer" id="tt">${fmt(TT.left)}</div><div class="flex"><button class="btn primary" onclick="ttToggle()">${TT.run?"일시정지":"시작"}</button><button class="btn" onclick="TT.left=20*60;drawTeacher('timer')">20분</button><button class="btn" onclick="TT.left=15*60;drawTeacher('timer')">15분</button></div><p class="small">안내 기준: 4분 진단 끝 · 8분 1회차 끝 · 12분 2회차 끝 · 15분 FINAL MISSION</p>`;
-  if(tab==="concept")body=`<h2>AI 시대 키워드</h2>${kwCards()}<h2>게임 속 개념</h2><div class="two"><div class="card"><h2>한계효용 체감</h2><p>이미 높은 과목은 같은 1시간을 넣어도 덜 오른다. 게임: 수학 94점 1블록 ≈ +0.3, 국어 64점 1블록 ≈ +1.1</p></div><div class="card"><h2>기회비용</h2><p>한 과목에 쓴 시간은 다른 곳에 쓸 수 없다. 시험 없는 학기에 쉰 과목은 다음 학기에 청구서로 돌아온다.</p></div><div class="card"><h2>에너지와 효율</h2><p>휴식 0블록이면 컨디션 −12. 컨디션이 낮으면 모든 블록의 효과가 줄어든다.</p></div><div class="card"><h2>한국사</h2><p>2학년 두 학기 모두 공통 필수(한국사1·2)이고 수능에서도 필수 영역이다. 연구가 사회에 왜 중요한지 설명하는 힘이 된다.</p></div><div class="card"><h2>진로 선택과목</h2><p>전문 수학, 과제연구, 고급 미적분 같은 선택과목은 "왜 이 과목을 골랐나"로 내 진로를 보여 준다. 이유를 한 문장으로 말할 수 있어야 한다.</p></div><div class="card"><h2>융합역량</h2><p>국어·영어·정보·한국사가 연구 검증과 발표에서 결과를 가른다. 가장 약한 고리가 성과를 정한다.</p></div></div>`;
+  if(tab==="concept")body=`<h2>AI 시대 키워드</h2>${kwCards()}<h2>게임 속 개념</h2><div class="two"><div class="card"><h2>한계효용 체감</h2><p>이미 높은 과목은 같은 1시간을 넣어도 덜 오른다. 게임: 수학 94점 1블록 ≈ +0.3, 국어 64점 1블록 ≈ +1.1</p></div><div class="card"><h2>기회비용</h2><p>한 과목에 쓴 시간은 다른 곳에 쓸 수 없다. 시험 없는 학기에 쉰 과목은 다음 학기에 대가로 돌아온다.</p></div><div class="card"><h2>에너지와 효율</h2><p>휴식 0블록이면 컨디션 −12. 컨디션이 낮으면 모든 블록의 효과가 줄어든다.</p></div><div class="card"><h2>한국사</h2><p>2학년 두 학기 모두 공통 필수(한국사1·2)이고 수능에서도 필수 영역이다. 연구가 사회에 왜 중요한지 설명하는 힘이 된다.</p></div><div class="card"><h2>진로 선택과목</h2><p>전문 수학, 과제연구, 고급 미적분 같은 선택과목은 "왜 이 과목을 골랐나"로 내 진로를 보여 준다. 이유를 한 문장으로 말할 수 있어야 한다.</p></div><div class="card"><h2>융합역량</h2><p>국어·영어·정보·한국사가 연구 검증과 발표에서 결과를 가른다. 가장 약한 고리가 성과를 정한다.</p></div></div>`;
   if(tab==="demo"){const plans=[["올인",{math:5,sci:4,kor:0,eng:0,his:0,info:0,rne:2,rest:1}],["균형",{math:2,sci:2,kor:2,eng:2,his:1,info:1,rne:1,rest:1}],["집중+보완+휴식",{math:2,sci:2,kor:2,eng:1,his:1,info:0,rne:2,rest:2}],["밤샘",{math:3,sci:3,kor:2,eng:1,his:1,info:1,rne:1,rest:0}]];
     body=`<p>학생이 누르는 화면이 아니에요. 대표적인 공부 방식 4가지를 미리 정해 두고, 같은 배분을 1년(4분기) 동안 자동으로 돌린 결과예요. 게임이 끝난 뒤 "왜 이런 결과가 나왔을까?"를 함께 볼 때 써요.</p><p class="small">사건 선택은 빼고 계산했어요 (신뢰 50 가정). NH = NEXT HUMAN 지수.</p><div class="card"><table><tr><th>전략</th><th>배분</th><th>국어</th><th>영어</th><th>컨디션</th><th>R&amp;E</th><th>NH</th><th>결과</th></tr>${plans.map(([n,p])=>{const st=startStats();for(let i=0;i<4;i++){runQuarter(st,p);st.prog=clamp(st.prog+ATLAS_BONUS[atlasLv(st)],0,120)}const m=metrics(st,50);return `<tr><td>${n}</td><td class="small">${CATS.filter(c=>p[c]).map(c=>NAME[c]+p[c]).join(" ")}</td><td>${Math.round(st.kor)}</td><td>${Math.round(st.eng)}</td><td>${Math.round(st.cond)}</td><td>${Math.min(100,Math.round(st.prog))}%</td><td>${Math.round(m.nh)}</td><td>${demoVerdict(st,m)}</td></tr>`}).join("")}</table></div><div class="card dark"><b>읽는 법</b><p>· <b>올인</b>: 수학·과학에 몰았지만 국어·영어가 떨어져 융합이 낮아요. 이미 높은 과목이라 오른 점수도 작아요.</p><p>· <b>균형</b>: 과목은 고르지만 R&amp;E에 1블록만 써서 연구가 늦어요.</p><p>· <b>집중+보완+휴식</b>: 수학·과학은 유지, 약한 과목은 보완, 휴식 2블록으로 컨디션까지 지켜서 가장 높아요.</p><p>· <b>밤샘</b>: 휴식 0블록이라 컨디션이 무너지고, 결국 모든 공부의 효율이 떨어져요.</p></div>`}
-  if(tab==="debrief")body=`<h2>손들기 질문</h2><div class="card dark"><p>1. 2회차에서 수학·과학 블록을 줄인 사람?</p><p>2. 원인 카드 '공부량이 부족하다'를 고른 사람?</p><p>3. 마지막에 '이거 내 얘기다'라고 느낀 사람?</p></div><h2>현실과 연결</h2><div class="card dark"><p>2026 입학생 교육과정 편성표(계획)를 보면 2학년 1학기엔 영어, 2학기엔 국어 정규 과목이 없고, 사회는 2학년에 없고 한국사1·2가 그 자리를 맡습니다(통합사회는 1학년, 경제는 3학년 선택). [2027 실제 운영은 확인 필요]</p><p>질문: 여러분의 '공백 청구서'는 언제 날아올까요?</p></div><h2>자기성찰: AI 시대에 나는 어떤 인재가 되고 싶은가?</h2><div class="card dark"><p>· ATLAS 같은 AI가 계산과 정리를 대신해 줄 때, 나만 할 수 있는 일은 무엇일까?</p><p>· 나는 AI의 답을 '받아쓰는' 사람인가, '의심하고 확인하는' 사람인가? 지금 내 ATLAS 파트너 레벨은 몇일까?</p><p>· 국어·영어·정보 중 나의 '가장 약한 고리'는 무엇이고, 그것이 내 연구와 진로를 어떻게 막고 있을까?</p><p>· 내 진로를 보여 줄 2학년 선택과목은 무엇이고, 그 이유를 한 문장으로 말할 수 있나?</p><p>· 이 인재가 되기 위해 다음 학기에 일주일 중 3시간을 어디서 어디로 옮길까?</p></div><h2>AI 시대 키워드 토론</h2><div class="card dark"><p>· AI가 대신해 줄 수 있는 공부와, 절대 대신해 줄 수 없는 공부는 각각 무엇일까?</p><p>· 하나만 아주 잘하는 사람과, 깊이 하나에 AI로 여러 분야를 잇는 사람 중 10년 뒤 누가 더 필요할까? 왜?</p><p>· 내가 π자형 인재가 된다면 두 기둥은 무엇일까? 그 둘을 잇는 과목은?</p><p>· 하기 싫은 과목을 끝까지 배워 본 경험은, 대학이나 직장에서 처음 보는 분야를 만났을 때 어떻게 도움이 될까?</p><p>· 잘하는 과목만 하는 공부와 불편한 과목을 하는 공부 중, 어느 쪽이 '배우는 근육'을 더 키울까?</p><p>· 국어·영어에서 기른 힘이 수학·과학 성적으로 옮겨 간(전이) 경험이 있나?</p></div>`;
+  if(tab==="debrief")body=`<h2>손들기 질문</h2><div class="card dark"><p>1. 2회차에서 수학·과학 블록을 줄인 사람?</p><p>2. 원인 카드 '공부량이 부족하다'를 고른 사람?</p><p>3. 마지막에 '이거 내 얘기다'라고 느낀 사람?</p></div><h2>현실과 연결</h2><div class="card dark"><p>2026 입학생 교육과정 편성표(계획)를 보면 2학년 1학기엔 영어, 2학기엔 국어 정규 과목이 없고, 사회는 2학년에 없고 한국사1·2가 그 자리를 맡습니다(통합사회는 1학년, 경제는 3학년 선택). [2027 실제 운영은 확인 필요]</p><p>질문: 여러분이 '나중에 하기로 한 과목'의 대가는 언제 돌아올까요?</p></div><h2>자기성찰: AI 시대에 나는 어떤 인재가 되고 싶은가?</h2><div class="card dark"><p>· ATLAS 같은 AI가 계산과 정리를 대신해 줄 때, 나만 할 수 있는 일은 무엇일까?</p><p>· 나는 AI의 답을 '받아쓰는' 사람인가, '의심하고 확인하는' 사람인가? 지금 내 ATLAS 파트너 레벨은 몇일까?</p><p>· 국어·영어·정보 중 나의 '가장 약한 고리'는 무엇이고, 그것이 내 연구와 진로를 어떻게 막고 있을까?</p><p>· 내 진로를 보여 줄 2학년 선택과목은 무엇이고, 그 이유를 한 문장으로 말할 수 있나?</p><p>· 이 인재가 되기 위해 다음 학기에 일주일 중 3시간을 어디서 어디로 옮길까?</p></div><h2>AI 시대 키워드 토론</h2><div class="card dark"><p>· AI가 대신해 줄 수 있는 공부와, 절대 대신해 줄 수 없는 공부는 각각 무엇일까?</p><p>· 하나만 아주 잘하는 사람과, 깊이 하나에 AI로 여러 분야를 잇는 사람 중 10년 뒤 누가 더 필요할까? 왜?</p><p>· 내가 π자형 인재가 된다면 두 기둥은 무엇일까? 그 둘을 잇는 과목은?</p><p>· 하기 싫은 과목을 끝까지 배워 본 경험은, 대학이나 직장에서 처음 보는 분야를 만났을 때 어떻게 도움이 될까?</p><p>· 잘하는 과목만 하는 공부와 불편한 과목을 하는 공부 중, 어느 쪽이 '배우는 근육'을 더 키울까?</p><p>· 국어·영어에서 기른 힘이 수학·과학 성적으로 옮겨 간(전이) 경험이 있나?</p></div>`;
   $("#teacher").innerHTML=`<div class="top"><div class="brand">선생님 모드</div><div class="tools"><button onclick="S.settings.tv=!S.settings.tv;document.body.classList.toggle('tv',S.settings.tv);save()">큰 글씨</button><button onclick="$('#teacher').classList.remove('show')">닫기</button></div></div>
   <div class="tabs">${tabs.map(([id,n])=>`<button class="chip" aria-pressed="${id===tab}" onclick="drawTeacher('${id}')">${n}</button>`).join("")}</div><div class="fade">${body}</div>`;
 }
@@ -1020,6 +1026,7 @@ document.addEventListener("click",e=>{
   if(a==="sound")st.sound=!st.sound;if(a==="music"){st.music=!st.music;music(st.music)}if(a==="reduce")st.reduce=!st.reduce;if(a==="tv")st.tv=!st.tv;
   if(a==="full"){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
   if(a==="restart")return hardReset();
+  if(a==="back")return goBack();
   SCENES[S.scene]();
 });
 document.addEventListener("keydown",e=>{
