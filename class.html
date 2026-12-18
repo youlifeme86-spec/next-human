@@ -146,7 +146,7 @@ async function load(){
   try{const res=await fetch(API+(API.includes("?")?"&":"?")+"key="+encodeURIComponent(KEY)+"&t="+Date.now());const j=await res.json();DATA=j.list||[];TEACHER=!!j.teacher;
     $("#status").textContent=`${new Date().toLocaleTimeString("ko-KR")} 업데이트 · 5초마다 새로고침${LOCK.cls?"":" · 주소에 ?grade=1&cls=3 처럼 반을 붙이면 그 반만 보여요"}`;
   }catch(e){$("#status").textContent="결과를 불러오지 못했어요. 인터넷 연결을 확인해 주세요."}
-  draw();
+  if([0,4,5].includes(STEP))tabs();else draw();
 }
 function tabs(){
   $("#tabs").innerHTML=TABS.map((t,i)=>`<button class="tab" ${i===STEP?'aria-current="step"':""} data-step="${i}">${i+1}. ${t}</button>`).join("")+(TEACHER?`<button class="btn" data-names="1">${NAMES?"이름 숨기기":"이름 보기"}</button>`:"");
@@ -154,7 +154,7 @@ function tabs(){
 }
 function label(d,i){return NAMES&&TEACHER&&d.name?esc(d.name):`학생 ${i+1}`}
 function sIntro(){
-  return `<div class="split"><section class="panel"><h2>먼저 1분 40초 영상으로 하는 법을 봐요</h2><video controls preload="metadata" style="width:100%;border-radius:14px;background:#000" src="media/student_guide.mp4"></video></section>
+  return `<div class="split"><section class="panel"><h2>먼저 1분 40초 영상으로 하는 법을 봐요</h2><video controls preload="auto" poster="media/guide_poster.jpg" style="width:100%;border-radius:14px;background:#000" src="media/student_guide.mp4"></video></section>
   <section class="panel"><h2>오늘 여러분은 S&amp;K 인재양성 컨설턴트가 됩니다</h2><ol class="steps3">
    <li><b class="n">1</b><span>한 학생의 성적이 흔들린 원인을 찾아요</span></li>
    <li><b class="n">2</b><span>그 학생의 2학년 1년을 운영해요</span></li>
