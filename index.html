@@ -180,6 +180,11 @@ const API=(new URLSearchParams(location.search).get("api"))||SERVER_URL;
 
 /* ===================== 데이터 ===================== */
 const STUDENT=/[?&]mode=student/.test(location.search)||location.hash==='#student';
+/* 반별 사용 기간: "학년-반": "마지막 사용 날짜(한국 시간, 그날 밤 12시까지)" */
+const CLASS_UNTIL = {"1-1":"2026-12-25"};
+function classClosed(p){p=p||{};const d=CLASS_UNTIL[`${+p.grade}-${+p.cls}`];return !!d&&Date.now()>=new Date(d+"T00:00:00+09:00").getTime()+864e5}
+function showClosed(){const p=S.profile||{},d=CLASS_UNTIL[`${+p.grade}-${+p.cls}`].split("-");
+  $("#app").innerHTML=`<div class="fade"><h1>사용 기간이 끝났어요</h1><p>${+p.grade}학년 ${+p.cls}반은 ${+d[1]}월 ${+d[2]}일까지 플레이할 수 있었어요.<br>함께해 줘서 고마워요!</p></div>`}
 const SUBJ = ["math","sci","kor","eng","his","info"];
 const CATS = ["math","sci","kor","eng","his","info","rne","rest"];
 const NAME = {math:"수학",sci:"과학",kor:"국어",eng:"영어",his:"한국사",info:"정보",rne:"R&E(연구 프로젝트)",rest:"휴식",depth:"연구 깊이"};
@@ -523,7 +528,7 @@ function render(html,opts={}){
 const KEEP_SCROLL=["report","alloc","profile","insight","elect","fm1","fm2","fm3","causes","verdict","reverdict","evidence"];
 let HIST=[];
 const NOBACK=["bridge","event","result","deja","loopEnd","rewindIntro","compare","endingB","twist","report","first_r","title"];
-function go(scene,extra){const prev=S.scene;Object.assign(S,extra||{});S.scene=scene;
+function go(scene,extra){if(classClosed(Object.assign({},S.profile,extra&&extra.profile)))return showClosed();const prev=S.scene;Object.assign(S,extra||{});S.scene=scene;
   if(scene!==prev||!HIST.length){const snap=JSON.stringify(S);if(!HIST.length||HIST[HIST.length-1].sc!==scene)HIST.push({sc:scene,snap});if(HIST.length>40)HIST.shift()}
   beep();SCENES[scene]();trackStep()}
 function canBack(){return HIST.length>1&&!NOBACK.includes(S.scene)}
@@ -1038,7 +1043,7 @@ if(location.hash==="#teacher"&&!STUDENT)setTimeout(()=>openTeacher(),0);
 
 /* ===================== 시작 ===================== */
 S=load()||fresh();
-if(S.scene!=="title"&&SCENES[S.scene]){
+if(classClosed(S.profile)){showClosed()}else if(S.scene!=="title"&&SCENES[S.scene]){
   render(`${band("file")}<h1>이어서 할까요?</h1><p>저장된 진행이 있습니다.</p><button class="btn primary" onclick="SCENES[S.scene]()" autofocus>이어하기</button><button class="btn ghost" onclick="localStorage.removeItem(KEY);S=fresh();go('title')">처음부터</button>`);
 }else{S=fresh();SCENES.title()}
 </script>
