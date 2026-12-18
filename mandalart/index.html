@@ -224,7 +224,7 @@ const CATKEY=[/국어|읽기|쓰기|독해|어휘|책/,/수학|계산|연산|구
 const catFor=s=>{const i=CATKEY.findIndex(r=>r.test(s||""));return i<0?null:i};
 
 /* ---------- 구글 시트로 보내기 ---------- */
-const DEFAULT_API="";
+const DEFAULT_API="https://script.google.com/macros/s/AKfycbxxpoKSw_I-cil9npd5ItTvyW2GxrzN8OkgXFs7pku7CDwLjloNlJVxA5rdoiDNxmAW/exec";
 const SERVER_URL=(new URLSearchParams(location.search).get("api"))||DEFAULT_API;
 const DEV_KEY="kidMandalartId";
 const devId=()=>{let v="";try{v=localStorage.getItem(DEV_KEY)||""}catch(e){}if(!v){v="m"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{localStorage.setItem(DEV_KEY,v)}catch(e){}}return v};
