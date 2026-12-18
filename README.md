@@ -2,6 +2,7 @@
 
 과학고 학습코칭 수업용 웹 게임과 교실 결과 보드입니다.
 
+- 선생님 시작 페이지: `teacher.html` (모든 링크 모음)
 - 게임 (학생용): `index.html?mode=student`
 - 게임 (선생님 강의용): `index.html`
 - 수업 진행 화면 (TV, 반별): `class.html?grade=1&cls=3` — 입장 QR → 진행 상황+질문 카드 → 오늘의 키워드

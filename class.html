@@ -105,7 +105,7 @@ h2{font-size:30px;margin:0 0 12px}
   </div>
   <main class="stage" id="stage" aria-live="polite"></main>
   <div class="foot"><span class="note" id="status">불러오는 중…</span>
-    <span><button class="btn" id="prev">← 이전</button> <button class="btn primary" id="next">다음 →</button></span></div>
+    <span><a class="btn" id="toBoard" target="_blank" style="text-decoration:none;display:inline-flex;align-items:center">결과 보드 ↗</a> <button class="btn" id="prev">← 이전</button> <button class="btn primary" id="next">다음 →</button></span></div>
 </div>
 <script>
 const DEFAULT_API="https://script.google.com/macros/s/AKfycbxU-P4CsTqZj-GNJhmTqkulnJ6g1HNy9YYaAlmWkos54zPiYjW4NqWGjiZAhj8YOWb0/exec";
@@ -232,6 +232,7 @@ document.addEventListener("keydown",e=>{if(e.target.closest("input,textarea"))re
   else if(STEP===2&&e.key==="ArrowRight"){Q=Math.min(QS.length-1,Q+1);draw()}
   else if(STEP===2&&e.key==="ArrowLeft"){Q=Math.max(0,Q-1);draw()}
 });
+$("#toBoard").href="board.html"+location.search;
 if(LOCK.cls)$("#ttl").textContent=`${LOCK.grade?LOCK.grade+"학년 ":""}${LOCK.cls}반 · 수업 진행 화면`;
 draw();load();setInterval(()=>{if(!DEMO)load()},5000);
 </script>
