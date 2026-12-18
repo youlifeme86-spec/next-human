@@ -276,7 +276,7 @@ function fresh(){
   return {scene:"title",coach:"",mirror:[],trust:50,first:null,opened:[],causes:[],verdict:{cause:null,cut:null,add:null},
     verdictA:null,loop:"A",q:0,alloc:null,st:null,log:{A:[],B:[]},res:{A:null,B:null},pending:null,
     fm:{over:null,under:null,habit:null,from:[],to:[],goal:null,elect:null},elect:{},
-    settings:(S&&S.settings)||{sound:false,reduce:matchMedia("(prefers-reduced-motion: reduce)").matches,tv:false}};
+    settings:(S&&S.settings)||{sound:true,music:false,reduce:matchMedia("(prefers-reduced-motion: reduce)").matches,tv:false}};
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.scene)return s}catch(e){}return null}
@@ -471,7 +471,15 @@ function band(kind){
 
 /* ===================== 소리 (기본 꺼짐) ===================== */
 let AC=null;
-function beep(f=520,d=.06){if(!S.settings.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type="square";o.frequency.value=f;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function beep(f=520,d=.06){if(!S.settings.sound||f===520)return;tone(f,d,.06)}
+function tone(f,d,v){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.5,t+d);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(0.0001,t+d+.05);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.06)}catch(e){}}
+function clickSound(b){if(S.settings.music&&(!BGM||BGM.paused))music(true);if(!S.settings.sound||b.disabled||(b.getAttribute("onclick")||"").startsWith("adj("))return;
+  if(b.classList.contains("chip"))tone(b.getAttribute("aria-pressed")==="true"?520:780,.05,.05);
+  else if(b.classList.contains("primary")){tone(660,.05,.05);setTimeout(()=>tone(990,.06,.045),55)}
+  else tone(600,.04,.04)}
+document.addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(b)clickSound(b)});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("button"))clickSound(e.target)});
+let BGM=null;function music(on){if(!BGM){BGM=new Audio("media/bgm_loop.mp3");BGM.loop=true;BGM.volume=.25}if(on)BGM.play().catch(()=>{});else BGM.pause()}
 
 /* ===================== 렌더 도우미 ===================== */
 const $=s=>document.querySelector(s);
@@ -493,7 +501,8 @@ function progressBar(){
 function topbar(){
   const st=S.settings;
   return `<div class="top"><div class="brand">S&amp;K ACADEMY · CASE FILE : REWIND</div><div class="tools">
-  <button data-act="sound" aria-pressed="${st.sound}">소리 ${st.sound?"켬":"끔"}</button>
+  <button data-act="sound" aria-pressed="${st.sound}">효과음 ${st.sound?"켬":"끔"}</button>
+  <button data-act="music" aria-pressed="${!!st.music}">음악 ${st.music?"켬":"끔"}</button>
   <button data-act="reduce" aria-pressed="${st.reduce}">움직임 줄이기</button>
   <button data-act="tv" aria-pressed="${st.tv}">큰 글씨</button>
   <button data-act="full">전체 화면</button>
@@ -1008,7 +1017,7 @@ function ttToggle(){TT.run=!TT.run;clearInterval(TT.h);if(TT.run)TT.h=setInterva
 /* ===================== 공통 이벤트 ===================== */
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,st=S.settings;
-  if(a==="sound")st.sound=!st.sound;if(a==="reduce")st.reduce=!st.reduce;if(a==="tv")st.tv=!st.tv;
+  if(a==="sound")st.sound=!st.sound;if(a==="music"){st.music=!st.music;music(st.music)}if(a==="reduce")st.reduce=!st.reduce;if(a==="tv")st.tv=!st.tv;
   if(a==="full"){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
   if(a==="restart")return hardReset();
   SCENES[S.scene]();
