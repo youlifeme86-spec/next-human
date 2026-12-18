@@ -103,7 +103,7 @@ function demoData(){
   const r=(a)=>a[Math.floor(Math.random()*a.length)],out=[];
   for(let i=0;i<22;i++){const msA=28+Math.floor(Math.random()*16),msB=msA-6-Math.floor(Math.random()*10);
     out.push({id:"d"+i,grade:1,cls:String(1+i%3),name:"학생"+(i+1),kw:r(KW),goal:r(GOALS),endA:r(ENDS.slice(0,4)),endB:r(ENDS),nhA:60+Math.floor(Math.random()*10),nhB:64+Math.floor(Math.random()*14),
-      atlasA:1+Math.floor(Math.random()*2),atlasB:2+Math.floor(Math.random()*3)>4?4:2+Math.floor(Math.random()*3),msA,msB,softA:48-msA-8,softB:48-msB-8,causeA:r(CAUSE),causeB:r(CAUSE.slice(0,4)),at:new Date().toISOString()})}
+      atlasA:1+Math.floor(Math.random()*2),atlasB:2+Math.floor(Math.random()*3)>4?4:2+Math.floor(Math.random()*3),msA,msB,softA:48-msA-8,softB:48-msB-8,causeA:r(CAUSE),causeB:r(CAUSE.slice(0,4)),at:new Date().toISOString(),done:i<16,stage:i<16?6:i%6,today:i<12?r(KW):"",trail:[{s:0,t:Date.now()-(14+i%6)*60000},{s:6,t:Date.now()}]});if(i>=16){out[i].endB="";out[i].endA=""}}
   return out;
 }
 async function load(){
@@ -120,7 +120,7 @@ function view(){
   const today=new Date().toDateString();
   let v=DATA.filter(d=>(!LOCK||((!LOCK.grade||String(d.grade)===LOCK.grade)&&(!LOCK.cls||String(d.cls)===LOCK.cls)))&&(F.cls==="all"||String(d.cls)===F.cls)&&(!F.today||!d.at||new Date(d.at).toDateString()===today));
   // 같은 학생이 여러 번 했으면 마지막 것만
-  const m=new Map();v.forEach(d=>m.set(d.name?`${d.grade}-${d.cls}-${d.name}`:d.id,d));return [...m.values()];
+  const m=new Map();v.forEach(d=>{const k=d.name?`${d.grade}-${d.cls}-${d.name}`:d.id,o=m.get(k);if(o&&isDone(o)&&!isDone(d))return;m.set(k,d)});return [...m.values()];
 }
 function filters(){
   const cls=[...new Set(DATA.map(d=>String(d.cls)).filter(Boolean))].sort((a,b)=>a-b);
@@ -130,6 +130,9 @@ function filters(){
   ${TEACHER?`<button class="btn" data-list="1">${F.list?"학생 목록 닫기":"학생 목록 (선생님만)"}</button>`:""}
   <button class="btn" data-setup="1">연결 설정</button>${DEMO?`<span class="demo">예시 데이터</span>`:""}`;
 }
+function isDone(d){return d.done!==false&&!!d.endB}
+function mins(d){const t=(d.trail||[]).map(x=>x.t).filter(Boolean);return t.length>1?Math.round((Math.max(...t)-Math.min(...t))/60000):""}
+const STEPN=["시작","사건 조사","1회차","되감기","2회차","비교 · 반전","최종 미션"];
 function avg(a){a=a.filter(x=>x!==""&&x!=null&&!isNaN(x));return a.length?a.reduce((s,x)=>s+ +x,0)/a.length:null}
 function anon(d,i){return `${d.cls?d.cls+"반":""} 학생 ${i+1}`}
 function pairChart(title,cats,a,b,note){
@@ -143,12 +146,12 @@ function pairChart(title,cats,a,b,note){
 }
 function render(){
   $("#filters").innerHTML=filters();
-  const v=view(),n=v.length;
-  if(!n){$("#main").innerHTML=`<div class="panel"><h2>아직 제출된 결과가 없어요</h2><p class="note">학생이 게임을 리포트까지 마치면 여기에 카드가 하나씩 올라와요.</p></div>`;return}
+  const all=view(),v=all.filter(isDone),n=v.length,playing=all.length-n;
+  if(!n){$("#main").innerHTML=`<div class="panel"><h2>아직 제출된 결과가 없어요</h2><p class="note">학생이 게임을 리포트까지 마치면 여기에 카드가 하나씩 올라와요.${playing?` 지금 ${playing}명이 플레이 중이에요.`:""}</p></div>${teacherList(all)}`;return}
   const better=v.filter(d=>+d.nhB>+d.nhA).length;
   const msA=avg(v.map(d=>d.msA)),msB=avg(v.map(d=>d.msB)),soA=avg(v.map(d=>d.softA)),soB=avg(v.map(d=>d.softB));
   const heroes=`<div class="heroes">
-   <div class="hero"><div class="lab">끝까지 마친 학생</div><b>${n}명</b><div class="sub">${F.cls==="all"?"전체 반":F.cls+"반"} · ${F.today?"오늘":"전체 기간"}</div></div>
+   <div class="hero"><div class="lab">끝까지 마친 학생</div><b>${n}명</b><div class="sub">${F.cls==="all"?"전체 반":F.cls+"반"} · ${F.today?"오늘":"전체 기간"}${playing?` · 플레이 중 ${playing}명`:""}</div></div>
    <div class="hero"><div class="lab">되감기 후 NEXT HUMAN 지수가 오른 학생</div><b>${better}명</b><div class="sub">${Math.round(better/n*100)}%</div></div>
    <div class="hero"><div class="lab">1년 동안 수학·과학에 쓴 블록 (평균)</div><b>${msA==null?"—":Math.round(msA)} → ${msB==null?"—":Math.round(msB)}</b><div class="sub">1회차 → 2회차</div></div>
    <div class="hero"><div class="lab">국어·영어·한국사·정보에 쓴 블록 (평균)</div><b>${soA==null?"—":Math.round(soA)} → ${soB==null?"—":Math.round(soB)}</b><div class="sub">1회차 → 2회차</div></div></div>`;
@@ -162,12 +165,16 @@ function render(){
   const charts=`<div class="charts">${pairChart("1년 뒤 담당 학생은 어떤 과학자가 됐나",ENDS,cnt(ENDS,"endA"),cnt(ENDS,"endB"),"되감기 전후로 결과가 어떻게 옮겨 갔는지 보세요.")}
    ${pairChart("ATLAS 파트너 레벨",LV,lvA,lvB,"국어·영어·정보 중 가장 약한 과목이 레벨을 정해요.")}
    ${pairChart("내가 고른 가장 큰 원인",CAUSE,cnt(CAUSE,"causeA"),cnt(CAUSE,"causeB"),"'공부량 부족', '재능의 한계'는 데이터로 뒷받침되지 않는 함정 카드예요.")}</div>`;
-  const list=TEACHER&&F.list?`<div class="panel"><h2>학생 목록 (선생님만 보세요)</h2><table><tr><th>학년·반</th><th>이름</th><th>키워드</th><th>되고 싶은 인재</th><th>1회차 → 2회차</th><th>NH</th><th>다짐</th></tr>${v.map(d=>`<tr><td>${esc(d.grade)}-${esc(d.cls)}</td><td>${esc(d.name)}</td><td>${esc(d.kw)}</td><td>${esc(d.goal)}</td><td>${esc(d.endA)} → ${esc(d.endB)}</td><td>${esc(d.nhA)} → ${esc(d.nhB)}</td><td>${esc(d.sentence)}</td></tr>`).join("")}</table></div>`:"";
+  const list=teacherList(all);
   $("#main").innerHTML=heroes+wall+groups+charts+list;
   v.forEach(d=>SEEN.add(d.id));FIRST=false;
 }
+function teacherList(all){
+  if(!(TEACHER&&F.list))return "";
+  return `<div class="panel"><h2>학생 활동 기록 (선생님만 보세요)</h2><p class="note">플레이 중인 학생도 보여요. 소요 시간은 첫 화면부터 마지막 기록까지예요.</p><div style="overflow-x:auto"><table><tr><th>학년·반</th><th>이름</th><th>진행</th><th>소요(분)</th><th>처음 키워드</th><th>오늘의 키워드</th><th>되고 싶은 인재</th><th>선택과목</th><th>1회차 → 2회차</th><th>NH</th><th>ATLAS</th><th>다짐</th></tr>${all.map(d=>`<tr><td>${esc(d.grade)}-${esc(d.cls)}</td><td>${esc(d.name)}</td><td>${isDone(d)?"완료":esc(STEPN[d.stage]??"")}</td><td>${mins(d)}</td><td>${esc(d.kw)}</td><td>${esc(d.today)}</td><td>${esc(d.goal)}</td><td>${esc(d.elect)}</td><td>${esc(d.endA)} → ${esc(d.endB)}</td><td>${esc(d.nhA)} → ${esc(d.nhB)}</td><td>${esc(d.atlasA)} → ${esc(d.atlasB)}</td><td>${isDone(d)?esc(d.sentence):""}</td></tr>`).join("")}</table></div></div>`;
+}
 function csv(){
-  const v=view(),cols=[["grade","학년"],["cls","반"],...(TEACHER?[["name","이름"]]:[]),["kw","키워드"],["goal","되고 싶은 인재"],["elect","선택과목"],["endA","1회차 결과"],["endB","2회차 결과"],["nhA","1회차 NH"],["nhB","2회차 NH"],["atlasA","ATLAS 1회차"],["atlasB","ATLAS 2회차"],["msA","수학·과학 블록 1회차"],["msB","수학·과학 블록 2회차"],["softA","국영한정 블록 1회차"],["softB","국영한정 블록 2회차"],["causeA","1회차 원인"],["causeB","2회차 원인"],["sentence","다짐"]];
+  const v=view().map(d=>Object.assign({},d,{_st:isDone(d)?"완료":STEPN[d.stage]??"",_min:mins(d)})),cols=[["grade","학년"],["cls","반"],...(TEACHER?[["name","이름"]]:[]),["_st","진행"],["_min","소요(분)"],["kw","키워드"],["today","오늘의 키워드"],["goal","되고 싶은 인재"],["elect","선택과목"],["endA","1회차 결과"],["endB","2회차 결과"],["nhA","1회차 NH"],["nhB","2회차 NH"],["atlasA","ATLAS 1회차"],["atlasB","ATLAS 2회차"],["msA","수학·과학 블록 1회차"],["msB","수학·과학 블록 2회차"],["softA","국영한정 블록 1회차"],["softB","국영한정 블록 2회차"],["causeA","1회차 원인"],["causeB","2회차 원인"],["sentence","다짐"]];
   const q=x=>`"${String(x??"").replace(/"/g,'""')}"`;
   const text="\ufeff"+[cols.map(c=>q(c[1])).join(","),...v.map(d=>cols.map(c=>q(Array.isArray(d[c[0]])?d[c[0]].join("·"):d[c[0]])).join(","))].join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));a.download=`next-human-결과-${new Date().toISOString().slice(0,10)}.csv`;a.click();

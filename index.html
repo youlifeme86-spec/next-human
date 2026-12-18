@@ -511,8 +511,16 @@ function render(html,opts={}){
   const f=$("#app [autofocus]")||$("#app .fade button");if(f)f.focus({preventScroll:true});
   window.scrollTo(0,0);
 }
-const KEEP_SCROLL=["alloc","profile","insight","elect","fm1","fm2","fm3","causes","verdict","reverdict","evidence"];
-function go(scene,extra){Object.assign(S,extra||{});S.scene=scene;beep();SCENES[scene]()}
+const KEEP_SCROLL=["report","alloc","profile","insight","elect","fm1","fm2","fm3","causes","verdict","reverdict","evidence"];
+function go(scene,extra){Object.assign(S,extra||{});S.scene=scene;beep();SCENES[scene]();trackStep()}
+function trackStep(){
+  if(!API||!S.profile||!S.profile.name||!S.profile.cls||S.scene==="title"||S.scene==="profile")return;
+  const k=stepOf(S.scene);if(S.lastStep===k)return;
+  S.lastStep=k;S.trail=S.trail||[];S.trail.push({s:k,t:Date.now()});save();sendNow();
+}
+function sendNow(){
+  try{fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(resultPayload())}).catch(()=>{})}catch(e){}
+}
 function dialog(lines,i,done,bg){
   const L=lines[i];const narr=!L.who;
   render(`${band(L.bg||bg||"room")}<div class="scene ${narr?"narr":""}">${narr?"":`<div class="portrait">${face(L.who)}</div>`}
@@ -842,7 +850,7 @@ fm3(){
 report(){
   buildReport();
   if(API&&(S.repSeen||!S.fm.kw)&&!S.submitted)setTimeout(()=>submitResult(),50);
-  render(`${S.fm.kw&&!S.repSeen?hofCard(S.fm.kw,"S.repSeen=true;go('report')"):""}<h1>NEXT HUMAN 개인 리포트</h1>${S.fm.kw?`<div class="hof" style="animation:none;margin:10px 0 16px"><div class="lab">HALL OF FAME</div><h2 style="font-size:30px">${S.fm.kw}</h2><div class="who">${profileText()||"나"}의 AI 시대 키워드</div></div>`:""}${S.repSeen||!S.fm.kw?submitBox():""}${$("#report").innerHTML}
+  render(`${S.fm.kw&&!S.repSeen?hofCard(S.fm.kw,"S.repSeen=true;go('report')"):""}<h1>NEXT HUMAN 개인 리포트</h1>${S.fm.kw?`<div class="hof" style="animation:none;margin:10px 0 16px"><div class="lab">HALL OF FAME</div><h2 style="font-size:30px">${S.fm.kw}</h2><div class="who">${profileText()||"나"}의 AI 시대 키워드</div></div>`:""}${S.repSeen||!S.fm.kw?submitBox()+todayBox():""}${$("#report").innerHTML}
   <div class="flex"><button class="btn primary" onclick="window.print()">인쇄 / PDF 저장</button><button class="btn" onclick="replay()">다른 전략으로 다시 하기</button><button class="btn ghost" onclick="hardReset()">처음부터</button></div>`);
 }
 };
@@ -949,6 +957,7 @@ function resultPayload(){
     cutB:S.verdict?NAME[S.verdict.cut]||"":"",addB:S.verdict?NAME[S.verdict.add]||"":"",
     endA:A?ENDINGS[A.e].t:"",endB:B?ENDINGS[B.e].t:"",nhA:A?Math.round(A.m.nh):"",nhB:B?Math.round(B.m.nh):"",
     atlasA:A?(A.st.atlasLv??0)+1:"",atlasB:B?(B.st.atlasLv??0)+1:"",fitA:S.fit?S.fit.A??"":"",fitB:S.fit?S.fit.B??"":"",
+    done:!!(A&&B),stage:S.lastStep??stepOf(S.scene),stageName:STEPS[S.lastStep??stepOf(S.scene)],today:f.today||"",trail:(S.trail||[]).slice(-30),
     msA:blocks(A,["math","sci"]),msB:blocks(B,["math","sci"]),softA:blocks(A,["kor","eng","his","info"]),softB:blocks(B,["kor","eng","his","info"])};
 }
 function submitResult(force){
@@ -957,6 +966,12 @@ function submitResult(force){
   fetch(API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(resultPayload())})
    .then(()=>{S.submitted=true;S.submitState="ok";save();const b=$("#submitbox");if(b)b.outerHTML=submitBox()})
    .catch(()=>{S.submitState="fail";save();const b=$("#submitbox");if(b)b.outerHTML=submitBox()});
+}
+function pickToday(k){S.fm.today=k;S.trail=S.trail||[];S.trail.push({k:"today",v:k,t:Date.now()});save();if(API&&S.res&&S.res.B)submitResult(true);go("report")}
+function todayBox(){
+  const t=S.fm.today;
+  return `<div class="kb k-guide"><span class="kl">수업 마무리 · 오늘의 키워드</span><p>이야기를 나눈 뒤, <b>오늘 나에게 가장 남는 키워드</b> 하나를 골라 주세요. 처음 고른 것과 같아도, 달라도 괜찮아요.${API?" 고르면 교실 화면에 바로 올라가요.":""}</p>
+  <div class="chipset">${KEYWORDS.map(k=>`<button class="chip" aria-pressed="${t===k[0]}" onclick="pickToday('${k[0]}')">${k[0]}</button>`).join("")}</div>${t?`<p class="small">오늘의 키워드: <b>${t}</b> — ${KEYWORDS.find(k=>k[0]===t)[1]}</p>`:""}</div>`;
 }
 function submitBox(){
   if(!API)return "";
