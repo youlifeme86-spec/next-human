@@ -248,6 +248,16 @@ function hofCard(kw,closeAct){const k=KEYWORDS.find(x=>x[0]===kw);if(!k)return "
   return `<div class="hofwrap" role="dialog" aria-label="명예의 전당 카드"><div class="hof" ${ASSETS.hof?`style="background:url(${ASSETS.hof}) center/100% 100% no-repeat;border:none;box-shadow:0 0 60px #F2A33AAA;padding:96px 64px 120px"`:""}>${sp}<div class="lab">HALL OF FAME · NEXT HUMAN</div>${ic("kw"+(KEYWORDS.indexOf(k)+1),96)}<h2>${k[0]}</h2><p>${k[1]}</p><div class="who">${profileText()||"나"}의 AI 시대 키워드</div>
   ${closeAct?`<button class="btn primary" style="margin-top:16px" onclick="${closeAct}" autofocus>카드 받기</button>`:""}</div></div>`}
 function ic(k,sz){const u=ASSETS.icons&&ASSETS.icons[k];return u?`<img class="ic" src="${u}" alt="" style="width:${sz||28}px;height:${sz||28}px">`:""}
+function electComment(e,f){
+  const jo=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c%28?"은":"는")};const pick=id=>ELECT.find(g=>g.id===id).opts[e[id]],weak=ELECT.filter(g=>!pick(g.id)[1]).map(g=>pick(g.id)[0]);
+  const mood=f===3?"doha_proud":f===2?"doha_calm":"doha_upset";
+  const line=f===3?"이렇게 놓고 보니까 제가 왜 이 과목들을 듣는지 한 줄로 말할 수 있겠어요!"
+    :f===2?`대부분은 제 진로랑 이어지는데, ${jo(weak.join("·"))} 왜 골랐는지 설명할 말을 더 찾아봐야겠어요.`
+    :`솔직히 ${jo(weak.join("·"))} 그냥 끌려서 고른 것 같아요… 누가 왜 골랐냐고 물으면 할 말이 없을 것 같아요.`;
+  const say=`"저는 ${CAREER.name}가 되고 싶어서 ${ELECT.map(g=>pick(g.id)[0]).join(", ")}을 골랐습니다. ${f===3?"이 과목들로 에너지 문제를 식으로 다루고, 직접 연구해 보려고요.":"…"}"`;
+  return `<div class="scene"><div class="portrait">${face(mood)}</div><div class="speech"><div class="who">윤도하</div><div class="line">${line}</div></div></div>
+  <div class="hint"><b>컨설턴트 코멘트</b> 선택과목은 학생부에 남는 '진로 이야기'예요. 면접에서 이렇게 말할 수 있는지 소리 내어 읽어 보세요.<br><i>${say}</i><br>${f===3?"과목끼리 한 방향을 가리키고 있어요. 이 연결은 1년 뒤 R&amp;E 발표회에서 힘이 돼요.":`문장이 막히는 곳이 바로 연결이 약한 과목이에요. 다른 과목을 고르거나, 그 과목이 진로에 어떻게 쓰일지 이유를 찾아 두면 돼요.`}</div>`;
+}
 function fitCount(){return ELECT.filter(g=>S.elect&&S.elect[g.id]!==undefined&&g.opts[S.elect[g.id]][1]).length}
 function confirmElect(){const f=fitCount();S.st.depth+=4*f;S.st.prog+=4*f;S.fit=S.fit||{};S.fit[S.loop]=f;go("loopStart")}
 const ALL_ELECT=["전문 수학","이산 수학","수학 과제연구","과학 과제연구 (분야 택1)","고급 미적분","AP선형대수학","과학 주제 토론","과학 실험"];
@@ -660,6 +670,7 @@ elect(){
   <div class="scene"><div class="portrait">${face("doha_calm")}</div><div class="speech"><div class="who">윤도하</div><div class="line">${CAREER.line}</div><p class="small">희망 진로: ${CAREER.name}</p></div></div>
   <div class="hint"><b>컨설턴트 힌트</b> 진로 선택과목은 "나는 이 길을 가려고 이 과목을 골랐다"를 보여 주는 기록이에요. 고른 이유를 진로와 한 문장으로 이을 수 있는지 생각해 보세요.</div>
   ${ELECT.map(g=>`<p><b>${g.t}</b></p><div class="chipset">${g.opts.map((o,i)=>`<button class="chip" aria-pressed="${e[g.id]===i}" onclick="S.elect['${g.id}']=${i};go('elect')">${o[0]}</button>`).join("")}</div>${e[g.id]!==undefined?`<p class="small">${g.id==="r1"?`<b>R&amp;E 주제: ${RE_TOPIC[e.r1]}</b><br>`:""}<span class="${g.opts[e[g.id]][1]?"ok":"no"}">${g.opts[e[g.id]][1]?"진로와 연결돼요":"연결 설명이 약해요"}</span> · ${g.opts[e[g.id]][2]}</p>`:""}`).join("")}
+  ${ELECT.every(g=>e[g.id]!==undefined)?electComment(e,f):""}
   <div class="card dark"><b>진로 연결도 ${f}/3</b><div class="nb"><i style="width:${f/3*100}%"></i></div><p class="small">진로와 연결된 선택 1개마다 연구 깊이 +4, R&amp;E 진행 +4로 시작해요. 연구 주제를 정하고 발표회에서 "왜 이 연구를 했나"에 답하기 쉬워지거든요.</p></div>
   <button class="btn primary" ${ELECT.every(g=>e[g.id]!==undefined)?"":"disabled"} onclick="confirmElect()">이대로 2학년 시작</button>`);
 },
